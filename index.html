@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Barbershop Erivan — Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+<script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<script>
+window.addEventListener('error', function(e){
+  var el = document.getElementById('boot-error');
+  if(!el){ el=document.createElement('pre'); el.id='boot-error'; el.style.cssText='position:fixed;inset:0;padding:24px;background:#0a0a0b;color:#ff8888;font:12px ui-monospace,monospace;white-space:pre-wrap;z-index:9999;overflow:auto'; document.body.appendChild(el); }
+  el.textContent += '\n[ERROR] ' + (e.message||e) + '\n  at ' + (e.filename||'?') + ':' + (e.lineno||'?') + '\n' + ((e.error&&e.error.stack)||'');
+});
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0b;
+    --panel:#111113;
+    --panel-2:#161618;
+    --border:#242428;
+    --gold:#d4af37;
+    --gold-soft:#b8942a;
+    --text:#f5f5f5;
+    --muted:#8a8a92;
+  }
+  html,body,#root{background:var(--bg);color:var(--text);font-family:'Inter',ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:500;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-0.01em;}
+  .num{font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;}
+  .gold{color:var(--gold);}
+  .bg-panel{background:var(--panel);}
+  .bg-panel-2{background:var(--panel-2);}
+  .border-line{border-color:var(--border);}
+  .hover-lift{transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;}
+  .hover-lift:hover{transform:translateY(-2px);border-color:rgba(212,175,55,0.4);}
+  .scrollbar::-webkit-scrollbar{width:8px;height:8px;}
+  .scrollbar::-webkit-scrollbar-thumb{background:#2a2a2f;border-radius:8px;}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;}
+  .kbd{font-family:ui-monospace,Menlo,Consolas;font-size:11px;padding:2px 6px;border:1px solid var(--border);border-radius:6px;background:#0e0e10;color:#aaa;}
+  .grad-gold{background:linear-gradient(135deg,#e7c65a 0%,#d4af37 40%,#8a6b15 100%);}
+  .grad-gold-text{background:linear-gradient(135deg,#f1d879 0%,#d4af37 70%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .divide-line > * + *{border-top:1px solid var(--border);}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#c9c9cf;font-size:14px;font-weight:500;}
+  .nav-item:hover{background:#161618;color:#fff;}
+  .nav-active{background:linear-gradient(90deg, rgba(212,175,55,0.12), rgba(212,175,55,0.02));color:#fff;border:1px solid rgba(212,175,55,0.25);}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;}
+  .card-h{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;font-size:13px;border:1px solid var(--border);background:#141416;color:#eee;font-weight:500;}
+  .btn:hover{border-color:rgba(212,175,55,0.4);}
+  .btn-gold{background:linear-gradient(135deg,#e7c65a,#b8942a);color:#111;border:none;font-weight:700;}
+  .tab{padding:8px 14px;border-radius:10px;font-size:13px;color:#b5b5bb;font-weight:500;}
+  .tab-active{background:#181819;color:#fff;border:1px solid var(--border);}
+  .status-pill{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;}
+  .s-confirmed{background:rgba(212,175,55,.12);color:#e7c65a;border:1px solid rgba(212,175,55,.25);}
+  .s-completed{background:rgba(76,175,130,.1);color:#7be0b1;border:1px solid rgba(76,175,130,.25);}
+  .s-waiting{background:rgba(255,167,38,.1);color:#ffb566;border:1px solid rgba(255,167,38,.25);}
+  .s-booked{background:rgba(99,132,255,.1);color:#9bb0ff;border:1px solid rgba(99,132,255,.25);}
+  .s-new{background:#1b1b1f;color:#cfcfd4;border:1px solid #2a2a2f;}
+  .tag{font-size:11px;color:#9a9aa2;border:1px solid #2a2a2f;padding:2px 8px;border-radius:6px;background:#121214;font-weight:500;}
+  .avatar{width:32px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2a2a2f,#16161a);border:1px solid #2d2d33;color:#e7c65a;font-weight:700;font-size:12px;}
+  .avatar-lg{width:40px;height:40px;font-size:14px;}
+  .progress{height:6px;background:#1a1a1e;border-radius:999px;overflow:hidden;}
+  .progress > span{display:block;height:100%;background:linear-gradient(90deg,#e7c65a,#8a6b15);}
+  .dot{width:8px;height:8px;border-radius:999px;display:inline-block;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState } = React;
+const {
+  ResponsiveContainer, AreaChart, Area, LineChart, Line, BarChart, Bar,
+  XAxis, YAxis, Tooltip, CartesianGrid
+} = Recharts;
+
+/* ---------- Icons ---------- */
+const Icon = ({ d, size=18, className='' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>{d}</svg>
+);
+const I = {
+  dashboard: <Icon d={<><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></>} />,
+  bookings: <Icon d={<><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></>} />,
+  crm: <Icon d={<><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75M22 21v-2a4 4 0 0 0-3-3.87"/></>} />,
+  customers: <Icon d={<><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>} />,
+  revenue: <Icon d={<><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6"/></>} />,
+  reports: <Icon d={<><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-7"/></>} />,
+  settings: <Icon d={<><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></>} />,
+  search: <Icon d={<><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></>} />,
+  bell: <Icon d={<><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>} />,
+  plus: <Icon d={<><path d="M12 5v14M5 12h14"/></>} />,
+  download: <Icon d={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></>} />,
+  arrowUp: <Icon d={<><path d="M7 17 17 7M7 7h10v10"/></>} />,
+  arrowDown: <Icon d={<><path d="M17 7 7 17M17 17H7V7"/></>} />,
+  eye: <Icon d={<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></>} />,
+  click: <Icon d={<><path d="M9 3v6l4-2 8 12-5 1-2 4-5-21z"/></>} />,
+  cal: <Icon d={<><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></>} />,
+  check: <Icon d={<><path d="m20 6-11 11-5-5"/></>} />,
+  repeat: <Icon d={<><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></>} />,
+  euro: <Icon d={<><path d="M18.5 4.5A8 8 0 1 0 18 19.5M4 10h11M4 14h11"/></>} />,
+  phone: <Icon d={<><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.7 2z"/></>} />,
+  mail: <Icon d={<><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></>} />,
+  star: <Icon d={<><polygon points="12 2 15.1 8.6 22 9.3 17 14.1 18.5 21 12 17.5 5.5 21 7 14.1 2 9.3 8.9 8.6 12 2"/></>} />,
+  rocket: <Icon d={<><path d="M4.5 16.5A4.5 4.5 0 0 0 3 21c1.7 0 3.3-.6 4.5-1.5"/><path d="M12 15l-3-3a22 22 0 0 1 10-10 12 12 0 0 1-3 10l-3 3"/><path d="M9 12H4s.5-3 2-5 5-2 5-2"/><path d="M12 15v5s3-.5 5-2 2-5 2-5"/></>} />,
+  zap: <Icon d={<><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>} />,
+  target: <Icon d={<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>} />,
+  globe: <Icon d={<><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></>} />,
+  scissors: <Icon d={<><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></>} />,
+  chevron: <Icon d={<><path d="m9 18 6-6-6-6"/></>} />,
+  filter: <Icon d={<><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></>} />,
+};
+
+/* ---------- Data (30 klanten / maand, alles via website) ---------- */
+const VISITS_30D = [
+  28,32,30,36,34,40,38,42,45,44,48,52,50,55,58,54,60,62,58,65,68,72,70,75,78,74,80,82,85,88
+].map((v,i)=>({day:i+1, bezoekers:v, clicks:Math.round(v*0.18+1), boekingen:Math.max(0,Math.round(v*0.035))}));
+
+const WEEKLY_REVENUE = [
+  {week:'Week 12', omzet:1080},
+  {week:'Week 13', omzet:1140},
+  {week:'Week 14', omzet:1210},
+  {week:'Week 15', omzet:1280},
+  {week:'Week 16', omzet:1170},
+];
+
+const SERVICES = [
+  {name:'Knippen',              omzet:2100, aantal:70, color:'#e7c65a'},
+  {name:'Fade + Baard trimmen', omzet:1485, aantal:33, color:'#d4af37'},
+  {name:'VIP Grooming Pakket',  omzet:600,  aantal:8,  color:'#b8942a'},
+  {name:'Hot Towel Scheerbeurt',omzet:595,  aantal:17, color:'#8a6b15'},
+  {name:'Baard trimmen',        omzet:580,  aantal:29, color:'#6a5210'},
+  {name:'Kinderknipbeurt',      omzet:520,  aantal:26, color:'#4f3d0d'},
+];
+
+const FUNNEL = [
+  {stage:'Websitebezoekers',         value:1240, icon:I.eye,      desc:'Sessies (30 dagen)'},
+  {stage:'Klikken op boekingsknop',  value:224,  icon:I.click,    desc:'CTA interacties'},
+  {stage:'Afspraakaanvragen',        value:42,   icon:I.cal,      desc:'Formulier verzonden'},
+  {stage:'Bevestigd via website',    value:32,   icon:I.check,    desc:'Extra klanten via ons'},
+  {stage:'Voltooide afspraken',      value:30,   icon:I.scissors, desc:'Klant is geweest'},
+  {stage:'Terugkerende klanten',     value:11,   icon:I.repeat,   desc:'Tweede bezoek binnen 60d'},
+];
+
+const BOOKINGS = [
+  {name:'Mehmet Kaya',       city:'Amsterdam', service:'Fade + Baard trimmen',    barber:'Yusuf Kaya',      status:'Bevestigd',  value:45, date:'18-04-2026', time:'15:30', phone:'+31 6 2481 9932'},
+  {name:'Daan Vermeer',      city:'Haarlem',   service:'Knippen',                 barber:'Sam de Jong',     status:'Voltooid',   value:30, date:'14-04-2026', time:'11:00', phone:'+31 6 1932 4401'},
+  {name:'Samir Yilmaz',      city:'Amsterdam', service:'VIP Grooming Pakket',     barber:'Erivan Demir',    status:'Geboekt',    value:75, date:'19-04-2026', time:'18:00', phone:'+31 6 5128 7640'},
+  {name:'Noah de Vries',     city:'Almere',    service:'Kinderknipbeurt',         barber:'Sam de Jong',     status:'Voltooid',   value:20, date:'13-04-2026', time:'10:15', phone:'+31 6 8823 1154'},
+  {name:'Cem Arslan',        city:'Rotterdam', service:'Hot Towel Scheerbeurt',   barber:'Karim El Amrani', status:'Wacht',      value:35, date:'20-04-2026', time:'17:00', phone:'+31 6 7412 9083'},
+  {name:'Lucas Jansen',      city:'Utrecht',   service:'Knippen',                 barber:'Erivan Demir',    status:'Bevestigd',  value:30, date:'17-04-2026', time:'13:00', phone:'+31 6 4402 7731'},
+  {name:'Bilal Ouahbi',      city:'Amsterdam', service:'Fade + Baard trimmen',    barber:'Karim El Amrani', status:'Bevestigd',  value:45, date:'18-04-2026', time:'12:30', phone:'+31 6 2039 7712'},
+  {name:'Sven Bakker',       city:'Den Haag',  service:'Baard trimmen',           barber:'Yusuf Kaya',      status:'Voltooid',   value:20, date:'12-04-2026', time:'16:45', phone:'+31 6 6651 3098'},
+  {name:'Emre Demir',        city:'Eindhoven', service:'VIP Grooming Pakket',     barber:'Erivan Demir',    status:'Geboekt',    value:75, date:'21-04-2026', time:'19:00', phone:'+31 6 8180 5521'},
+  {name:'Finn van Dijk',     city:'Amsterdam', service:'Knippen',                 barber:'Sam de Jong',     status:'Wacht',      value:30, date:'19-04-2026', time:'14:15', phone:'+31 6 2287 6620'},
+  {name:'Youssef El Haddad', city:'Utrecht',   service:'Fade + Baard trimmen',    barber:'Karim El Amrani', status:'Bevestigd',  value:45, date:'18-04-2026', time:'19:30', phone:'+31 6 3390 1127'},
+  {name:'Tygo Peters',       city:'Haarlem',   service:'Kinderknipbeurt',         barber:'Sam de Jong',     status:'Voltooid',   value:20, date:'11-04-2026', time:'10:45', phone:'+31 6 7701 4482'},
+  {name:'Hakan Öztürk',      city:'Rotterdam', service:'Hot Towel Scheerbeurt',   barber:'Yusuf Kaya',      status:'Bevestigd',  value:35, date:'17-04-2026', time:'18:15', phone:'+31 6 4419 8834'},
+  {name:'Jesse Molenaar',    city:'Amsterdam', service:'Knippen',                 barber:'Erivan Demir',    status:'Geboekt',    value:30, date:'22-04-2026', time:'11:30', phone:'+31 6 5578 0017'},
+  {name:'Anas Benali',       city:'Amsterdam', service:'Fade + Baard trimmen',    barber:'Karim El Amrani', status:'Voltooid',   value:45, date:'10-04-2026', time:'20:00', phone:'+31 6 1123 6641'},
+];
+
+const BARBERS = [
+  {name:'Erivan Demir',    appts:58, revenue:2020, rating:4.9, util:92, spec:'Schaarwerk & VIP'},
+  {name:'Yusuf Kaya',      appts:46, revenue:1560, rating:4.8, util:86, spec:'Skin fades'},
+  {name:'Sam de Jong',     appts:42, revenue:1340, rating:4.7, util:78, spec:'Klassiek & kinderen'},
+  {name:'Karim El Amrani', appts:26, revenue:960,  rating:4.9, util:68, spec:'Baardstyling'},
+];
+
+const CRM_COLUMNS = [
+  {key:'new',       title:'Nieuwe aanvraag',    color:'#8a8a92'},
+  {key:'contact',   title:'Contact opgenomen',  color:'#9bb0ff'},
+  {key:'confirmed', title:'Afspraak bevestigd', color:'#e7c65a'},
+  {key:'visited',   title:'Geweest',            color:'#7be0b1'},
+  {key:'returning', title:'Komt terug',         color:'#ffb566'},
+];
+
+const CRM_LEADS = [
+  {col:'new', name:'Rayan Bouazza', city:'Amsterdam', service:'Fade + Baard trimmen', barber:'Yusuf Kaya', date:'22-04-2026', time:'17:00', phone:'+31 6 8820 9912', email:'rayan.b@gmail.com', value:45, notes:'Vraagt om baard line-up als extra'},
+  {col:'new', name:'Thijs Hofman', city:'Utrecht', service:'Knippen', barber:'Sam de Jong', date:'23-04-2026', time:'12:15', phone:'+31 6 4471 2239', email:'t.hofman@outlook.com', value:30, notes:'Eerste keer, vraagt naar abonnement'},
+  {col:'contact', name:'Melih Yildiz', city:'Amsterdam', service:'VIP Grooming Pakket', barber:'Erivan Demir', date:'24-04-2026', time:'19:30', phone:'+31 6 3312 8871', email:'melih@yildiz.nl', value:75, notes:'Gebeld — boeking voor bruiloft'},
+  {col:'contact', name:'Jurre van Leeuwen', city:'Haarlem', service:'Baard trimmen', barber:'Karim El Amrani', date:'23-04-2026', time:'16:00', phone:'+31 6 7702 0084', email:'jurre.vl@icloud.com', value:20, notes:'Aanbevolen door Daan Vermeer'},
+  {col:'confirmed', name:'Omar Haddadi', city:'Rotterdam', service:'Fade + Baard trimmen', barber:'Karim El Amrani', date:'18-04-2026', time:'13:45', phone:'+31 6 2290 4418', email:'omar.h@gmail.com', value:45, notes:'Wil skin fade elke 3 weken'},
+  {col:'confirmed', name:'Bram de Wit', city:'Amsterdam', service:'Knippen', barber:'Erivan Demir', date:'19-04-2026', time:'11:30', phone:'+31 6 5548 1193', email:'brmdewit@gmail.com', value:30, notes:'Dezelfde barber als vorige keer'},
+  {col:'confirmed', name:'Ilyas Tahiri', city:'Amsterdam', service:'Hot Towel Scheerbeurt', barber:'Yusuf Kaya', date:'18-04-2026', time:'20:15', phone:'+31 6 9921 3307', email:'ilyas.t@proton.me', value:35, notes:'Boekt meestal vrijdagavond'},
+  {col:'visited', name:'Lars Hendriks', city:'Eindhoven', service:'Knippen', barber:'Sam de Jong', date:'12-04-2026', time:'14:00', phone:'+31 6 3301 7728', email:'lars.hendriks@gmail.com', value:30, notes:'Gaf 5-sterren review'},
+  {col:'visited', name:'Kaan Demirci', city:'Amsterdam', service:'Fade + Baard trimmen', barber:'Erivan Demir', date:'11-04-2026', time:'17:30', phone:'+31 6 7013 5519', email:'kaan.d@outlook.com', value:45, notes:'Kocht baardolie — upsell gelukt'},
+  {col:'returning', name:'Daan Vermeer', city:'Haarlem', service:'Knippen', barber:'Sam de Jong', date:'28-04-2026', time:'11:00', phone:'+31 6 1932 4401', email:'daan.vermeer@gmail.com', value:30, notes:'Boekt elke 28 dagen — trouwe klant'},
+  {col:'returning', name:'Samir Yilmaz', city:'Amsterdam', service:'VIP Grooming Pakket', barber:'Erivan Demir', date:'03-05-2026', time:'18:00', phone:'+31 6 5128 7640', email:'samir@yilmaz.nl', value:75, notes:'VIP-klant — 8e bezoek dit jaar'},
+];
+
+const ACTIVITY = [
+  {icon:I.check,    text:<><b className="text-white">Yusuf Kaya</b> heeft de afspraak van <b className="text-white">Mehmet Kaya</b> bevestigd voor 18-04-2026 om 15:30</>, time:'2 min'},
+  {icon:I.globe,    text:<>Nieuwe boeking ontvangen via de <b className="grad-gold-text">website</b> — Fade + Baard trimmen</>, time:'14 min'},
+  {icon:I.repeat,   text:<>Terugkerende klant <b className="text-white">Daan Vermeer</b> heeft opnieuw geboekt na 28 dagen</>, time:'38 min'},
+  {icon:I.star,     text:<><b className="text-white">VIP Grooming Pakket</b> geboekt voor zaterdagmiddag (€75)</>, time:'1 u'},
+  {icon:I.eye,      text:<>Website had vandaag <b className="grad-gold-text">88 bezoekers</b> — hoogste dag deze week</>, time:'2 u'},
+  {icon:I.phone,    text:<>Inkomende oproep van <b className="text-white">+31 6 7412 9083</b> — afspraak ingepland</>, time:'3 u'},
+  {icon:I.scissors, text:<>Afspraak voltooid: <b className="text-white">Anas Benali</b> — Fade + Baard trimmen (€45)</>, time:'5 u'},
+];
+
+const PAGES = [
+  {path:'/fade-baard-trimmen',   visits:312, conv:6.8},
+  {path:'/boek-nu',              visits:268, conv:14.2},
+  {path:'/vip-grooming',         visits:184, conv:5.1},
+  {path:'/barbers-amsterdam',    visits:146, conv:4.3},
+  {path:'/prijzen',              visits:128, conv:3.9},
+  {path:'/hot-towel-scheerbeurt',visits: 94, conv:4.7},
+];
+
+const DELIVERED = [
+  {label:'Extra klanten via website',     value:'+32', sub:'bovenop jullie vaste stroom', icon:I.customers, hi:true},
+  {label:'Extra omzet via website',       value:'€1.080', sub:'direct toe te wijzen aan ons', icon:I.euro, hi:true},
+  {label:'Afspraakaanvragen gegenereerd', value:'42', sub:'+14 t.o.v. vorige maand', icon:I.cal},
+  {label:'Websitebezoekers',              value:'1.240', sub:'+22% MoM',              icon:I.eye},
+  {label:'Conversieratio',                value:'2,8% → 5,0%', sub:'+78% relatieve stijging', icon:I.target},
+  {label:'Nieuwe websitepagina\'s',       value:'12', sub:'SEO + CRO updates',      icon:I.zap},
+  {label:'Telefoontjes gegenereerd',      value:'18', sub:'click-to-call tracking', icon:I.phone},
+  {label:'Terugkerende klanten',          value:'11', sub:'uit onze 32 leads',      icon:I.repeat},
+  {label:'Gemiddeld ticket',              value:'€33,75', sub:'+€2,40 t.o.v. Q1',   icon:I.rocket},
+];
+
+/* ---------- Helpers ---------- */
+const eur = n => '€' + n.toLocaleString('nl-NL');
+const initials = n => n.split(' ').map(p=>p[0]).slice(0,2).join('');
+const statusClass = s => ({Bevestigd:'s-confirmed', Voltooid:'s-completed', Wacht:'s-waiting', Geboekt:'s-booked'}[s]||'s-new');
+const statusLabel = s => s==='Wacht' ? 'Wacht op bevestiging' : s;
+
+/* ---------- Shell ---------- */
+const Sidebar = ({view,setView}) => {
+  const items = [
+    ['dashboard','Dashboard', I.dashboard],
+    ['bookings','Afspraken', I.bookings],
+    ['crm','CRM', I.crm],
+    ['customers','Klanten', I.customers],
+    ['revenue','Omzet', I.revenue],
+    ['reports','Rapporten', I.reports],
+    ['settings','Instellingen', I.settings],
+  ];
+  return (
+    <aside className="w-[248px] shrink-0 border-r border-line h-screen sticky top-0 bg-panel flex flex-col">
+      <div className="px-5 py-5 flex items-center gap-3 border-b border-line">
+        <div className="w-10 h-10 rounded-xl grad-gold flex items-center justify-center text-black font-extrabold shadow text-lg">E</div>
+        <div>
+          <div className="text-[15px] leading-none font-bold">Barbershop <span className="grad-gold-text">Erivan</span></div>
+          <div className="text-[11px] text-[color:var(--muted)] mt-1.5">Amsterdam · Klantportaal</div>
+        </div>
+      </div>
+
+      <nav className="p-3 flex-1">
+        <div className="text-[10px] uppercase tracking-[0.14em] text-[color:var(--muted)] px-3 py-2 font-semibold">Menu</div>
+        <div className="space-y-1">
+          {items.map(([k,l,ic])=>(
+            <button key={k} onClick={()=>setView(k)} className={`nav-item w-full text-left ${view===k?'nav-active':''}`}>
+              <span className={view===k?'gold':''}>{ic}</span>
+              <span>{l}</span>
+              {k==='crm' && <span className="ml-auto chip" style={{background:'rgba(212,175,55,.12)',color:'#e7c65a'}}>11</span>}
+              {k==='bookings' && <span className="ml-auto chip" style={{background:'#1b1b1f',color:'#cfcfd4'}}>172</span>}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <div className="p-4 border-t border-line">
+        <div className="card p-4" style={{background:'linear-gradient(135deg,rgba(212,175,55,0.08),rgba(212,175,55,0.02))',borderColor:'rgba(212,175,55,0.25)'}}>
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <span className="gold">{I.rocket}</span>
+            <span className="grad-gold-text">Premium Groeipakket</span>
+          </div>
+          <p className="text-[11px] text-[color:var(--muted)] mt-2 leading-relaxed">Volgende strategiegesprek: <span className="text-white font-semibold">28-04-2026</span>.</p>
+          <button className="btn btn-gold w-full mt-3 justify-center text-xs">Plan gesprek</button>
+        </div>
+      </div>
+    </aside>
+  );
+};
+
+const Topbar = ({view}) => {
+  const titles = {dashboard:'Dashboard overzicht', bookings:'Afspraken', crm:'CRM pijplijn', customers:'Klanten', revenue:'Omzet', reports:'Rapporten', settings:'Instellingen'};
+  return (
+    <header className="sticky top-0 z-20 bg-panel/80 backdrop-blur border-b border-line">
+      <div className="flex items-center gap-4 px-8 py-4">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.14em] text-[color:var(--muted)] font-semibold">Klantportaal · Barbershop Erivan</div>
+          <h1 className="text-2xl mt-1">{titles[view]}</h1>
+        </div>
+        <div className="ml-auto flex items-center gap-3">
+          <div className="relative">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--muted)]">{I.search}</div>
+            <input placeholder="Zoek klant of afspraak…" className="bg-panel-2 border border-line rounded-xl pl-10 pr-4 py-2.5 w-[320px] text-sm outline-none focus:border-[color:var(--gold)]/50"/>
+            <span className="kbd absolute right-3 top-1/2 -translate-y-1/2">⌘K</span>
+          </div>
+          <button className="btn">{I.filter}<span>Laatste 30 dagen</span><span className="gold">{I.chevron}</span></button>
+          <button className="btn">{I.download}Exporteren</button>
+          <button className="btn-gold btn">{I.plus}Nieuwe afspraak</button>
+          <div className="relative">
+            <button className="btn !p-2.5">{I.bell}</button>
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[color:var(--gold)]"></span>
+          </div>
+          <div className="avatar avatar-lg">ED</div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+const Kpi = ({label, value, delta, up=true, spark, icon, tone='gold'}) => (
+  <div className="card p-5 hover-lift">
+    <div className="flex items-start justify-between">
+      <div>
+        <div className="text-xs text-[color:var(--muted)] uppercase tracking-wider font-semibold">{label}</div>
+        <div className="num text-[26px] mt-2 leading-none">{value}</div>
+        <div className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${up?'text-emerald-400':'text-rose-400'}`}>
+          {up?I.arrowUp:I.arrowDown}<span>{delta}</span><span className="text-[color:var(--muted)] font-medium">vs vorige periode</span>
+        </div>
+      </div>
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tone==='gold'?'grad-gold text-black':'bg-panel-2 gold border border-line'}`}>
+        {icon}
+      </div>
+    </div>
+    <div className="h-12 mt-4 -mx-1">
+      <ResponsiveContainer>
+        <AreaChart data={spark}>
+          <defs>
+            <linearGradient id={'g'+label} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#e7c65a" stopOpacity={0.5}/>
+              <stop offset="100%" stopColor="#e7c65a" stopOpacity={0}/>
+            </linearGradient>
+          </defs>
+          <Area type="monotone" dataKey="v" stroke="#e7c65a" strokeWidth={2} fill={`url(#g${label})`}/>
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
+);
+
+const KpiRow = () => {
+  const mk = (base)=>Array.from({length:14},(_,i)=>({v: base*(0.7+Math.sin(i/2)*0.1+i*0.03)}));
+  const kpis = [
+    {label:'Websitebezoekers',     value:'1.240',  delta:'+22%', spark:mk(1240), icon:I.eye},
+    {label:'Afspraakaanvragen',    value:'42',     delta:'+31%', spark:mk(42),   icon:I.cal},
+    {label:'Totaal klanten',       value:'172',    delta:'+23%', spark:mk(172),  icon:I.customers},
+    {label:'Extra via website',    value:'+32',    delta:'nieuw', spark:mk(32),  icon:I.rocket, tone:'gold'},
+    {label:'Terugkerende klanten', value:'64',     delta:'+12%', spark:mk(64),   icon:I.repeat},
+    {label:'Omzet totaal',         value:'€5.880', delta:'+18%', spark:mk(5880), icon:I.euro, tone:'gold'},
+  ];
+  return (
+    <div className="grid grid-cols-6 gap-4">
+      {kpis.map(k=><Kpi key={k.label} {...k}/>)}
+    </div>
+  );
+};
+
+const TrafficChart = () => (
+  <div className="card">
+    <div className="card-h">
+      <div>
+        <div className="text-lg">Websiteverkeer & boekingen</div>
+        <div className="text-xs text-[color:var(--muted)] mt-0.5">Laatste 30 dagen · bezoekers, klikken, boekingen</div>
+      </div>
+      <div className="flex gap-1">
+        <button className="tab tab-active">30 dagen</button>
+        <button className="tab">90 dagen</button>
+        <button className="tab">Jaar</button>
+      </div>
+    </div>
+    <div className="p-4 h-[320px]">
+      <ResponsiveContainer>
+        <AreaChart data={VISITS_30D}>
+          <defs>
+            <linearGradient id="v" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#e7c65a" stopOpacity={0.35}/>
+              <stop offset="100%" stopColor="#e7c65a" stopOpacity={0}/>
+            </linearGradient>
+            <linearGradient id="c" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#9bb0ff" stopOpacity={0.25}/>
+              <stop offset="100%" stopColor="#9bb0ff" stopOpacity={0}/>
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="#1f1f24" vertical={false}/>
+          <XAxis dataKey="day" tick={{fill:'#6e6e78',fontSize:11}} tickLine={false} axisLine={false}/>
+          <YAxis tick={{fill:'#6e6e78',fontSize:11}} tickLine={false} axisLine={false}/>
+          <Tooltip contentStyle={{background:'#111113',border:'1px solid #242428',borderRadius:10,fontSize:12}} labelStyle={{color:'#c9c9cf'}}/>
+          <Area type="monotone" dataKey="bezoekers" stroke="#e7c65a" strokeWidth={2} fill="url(#v)" name="Bezoekers"/>
+          <Area type="monotone" dataKey="clicks"    stroke="#9bb0ff" strokeWidth={2} fill="url(#c)" name="Klikken"/>
+          <Line type="monotone" dataKey="boekingen" stroke="#7be0b1" strokeWidth={2} dot={false} name="Boekingen"/>
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
+);
+
+const Funnel = () => {
+  const max = FUNNEL[0].value;
+  return (
+    <div className="card">
+      <div className="card-h">
+        <div>
+          <div className="text-lg">Boekingstrechter</div>
+          <div className="text-xs text-[color:var(--muted)] mt-0.5">Van websitebezoeker tot terugkerende klant</div>
+        </div>
+        <span className="chip" style={{background:'rgba(123,224,177,.08)',color:'#7be0b1',border:'1px solid rgba(123,224,177,.2)'}}>Conversie 2,6%</span>
+      </div>
+      <div className="p-5 space-y-3">
+        {FUNNEL.map((f,i)=>{
+          const pct = f.value/max*100;
+          const drop = i>0 ? (f.value/FUNNEL[i-1].value*100) : null;
+          return (
+            <div key={f.stage}>
+              <div className="flex items-center gap-3 text-sm">
+                <div className="w-8 h-8 rounded-lg bg-panel-2 border border-line gold flex items-center justify-center">{f.icon}</div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
+                    <div>{f.stage}</div>
+                    <div className="flex items-center gap-3">
+                      <span className="num text-lg">{f.value.toLocaleString('nl-NL')}</span>
+                      {drop!==null && <span className={`chip ${drop>50?'s-completed':'s-waiting'}`}>{drop.toFixed(1)}%</span>}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-[color:var(--muted)]">{f.desc}</div>
+                </div>
+              </div>
+              <div className="progress mt-2 ml-11"><span style={{width:`${pct}%`}}></span></div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const ServicesRevenue = () => (
+  <div className="card">
+    <div className="card-h">
+      <div>
+        <div className="text-lg">Omzet per dienst</div>
+        <div className="text-xs text-[color:var(--muted)] mt-0.5">Deze maand · totaal €5.880</div>
+      </div>
+      <span className="tag">Top: Knippen</span>
+    </div>
+    <div className="p-4 h-[280px]">
+      <ResponsiveContainer>
+        <BarChart data={SERVICES} layout="vertical" margin={{left:10,right:20}}>
+          <CartesianGrid stroke="#1f1f24" horizontal={false}/>
+          <XAxis type="number" tick={{fill:'#6e6e78',fontSize:11}} tickLine={false} axisLine={false} tickFormatter={v=>'€'+v}/>
+          <YAxis type="category" dataKey="name" tick={{fill:'#c9c9cf',fontSize:12}} tickLine={false} axisLine={false} width={160}/>
+          <Tooltip contentStyle={{background:'#111113',border:'1px solid #242428',borderRadius:10,fontSize:12}} formatter={v=>eur(v)}/>
+          <Bar dataKey="omzet" radius={[0,8,8,0]}>
+            {SERVICES.map((s,i)=><Cell key={i} fill={s.color}/>)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
+);
+const { Cell } = Recharts;
+
+const WeeklyRevenue = () => (
+  <div className="card">
+    <div className="card-h">
+      <div>
+        <div className="text-lg">Omzet per week</div>
+        <div className="text-xs text-[color:var(--muted)] mt-0.5">Laatste 5 weken · stijgende lijn</div>
+      </div>
+      <span className="chip s-confirmed">+40% t.o.v. week 12</span>
+    </div>
+    <div className="p-4 h-[280px]">
+      <ResponsiveContainer>
+        <BarChart data={WEEKLY_REVENUE}>
+          <CartesianGrid stroke="#1f1f24" vertical={false}/>
+          <XAxis dataKey="week" tick={{fill:'#6e6e78',fontSize:11}} tickLine={false} axisLine={false}/>
+          <YAxis tick={{fill:'#6e6e78',fontSize:11}} tickLine={false} axisLine={false} tickFormatter={v=>'€'+v}/>
+          <Tooltip contentStyle={{background:'#111113',border:'1px solid #242428',borderRadius:10,fontSize:12}} formatter={v=>eur(v)}/>
+          <Bar dataKey="omzet" name="Omzet" fill="#e7c65a" radius={[6,6,0,0]} maxBarSize={40}/>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
+);
+
+const BookingsTable = ({rows=BOOKINGS}) => (
+  <div className="card">
+    <div className="card-h">
+      <div>
+        <div className="text-lg">Recente afspraken</div>
+        <div className="text-xs text-[color:var(--muted)] mt-0.5">{rows.length} van 172 boekingen · gesorteerd op datum</div>
+      </div>
+      <div className="flex items-center gap-2">
+        <button className="tab tab-active">Alles</button>
+        <button className="tab">Bevestigd</button>
+        <button className="tab">In behandeling</button>
+        <button className="tab">Voltooid</button>
+      </div>
+    </div>
+    <div className="overflow-x-auto scrollbar">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-[11px] uppercase tracking-wider text-[color:var(--muted)] font-semibold">
+            <th className="py-3 pl-5 pr-3">Klant</th>
+            <th className="py-3 px-3">Dienst</th>
+            <th className="py-3 px-3">Barber</th>
+            <th className="py-3 px-3">Datum / Tijd</th>
+            <th className="py-3 px-3">Status</th>
+            <th className="py-3 px-3 text-right">Waarde</th>
+            <th className="py-3 pr-5 pl-3"></th>
+          </tr>
+        </thead>
+        <tbody className="divide-line">
+          {rows.map((b,i)=>(
+            <tr key={i} className="hover:bg-panel-2 transition">
+              <td className="py-3 pl-5 pr-3">
+                <div className="flex items-center gap-3">
+                  <div className="avatar">{initials(b.name)}</div>
+                  <div>
+                    <div className="text-white">{b.name}</div>
+                    <div className="text-[11px] text-[color:var(--muted)]">{b.city} · {b.phone}</div>
+                  </div>
+                </div>
+              </td>
+              <td className="py-3 px-3 text-[#d1d1d7]">{b.service}</td>
+              <td className="py-3 px-3"><span className="tag">{b.barber}</span></td>
+              <td className="py-3 px-3 tabular-nums text-[#d1d1d7]">{b.date}<span className="text-[color:var(--muted)]"> · {b.time}</span></td>
+              <td className="py-3 px-3"><span className={`status-pill ${statusClass(b.status)}`}>{statusLabel(b.status)}</span></td>
+              <td className="py-3 px-3 text-right num gold">{eur(b.value)}</td>
+              <td className="py-3 pr-5 pl-3 text-right text-[color:var(--muted)]">{I.chevron}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <div className="px-5 py-3 border-t border-line flex items-center justify-between text-xs text-[color:var(--muted)]">
+      <span>Toont 1–{rows.length} van 172</span>
+      <div className="flex items-center gap-2">
+        <button className="btn !py-1.5 !px-3">Vorige</button>
+        <button className="btn !py-1.5 !px-3 btn-gold">Volgende</button>
+      </div>
+    </div>
+  </div>
+);
+
+const ActivityFeed = () => (
+  <div className="card">
+    <div className="card-h">
+      <div className="text-lg">Activiteit</div>
+      <span className="tag">Live</span>
+    </div>
+    <div className="p-5 space-y-4">
+      {ACTIVITY.map((a,i)=>(
+        <div key={i} className="flex gap-3 text-sm">
+          <div className="w-8 h-8 rounded-lg bg-panel-2 border border-line gold flex items-center justify-center shrink-0">{a.icon}</div>
+          <div className="flex-1">
+            <div className="text-[#d1d1d7] leading-snug">{a.text}</div>
+            <div className="text-[11px] text-[color:var(--muted)] mt-1">{a.time} geleden</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const StaffPerformance = () => (
+  <div className="card">
+    <div className="card-h">
+      <div>
+        <div className="text-lg">Prestaties team</div>
+        <div className="text-xs text-[color:var(--muted)] mt-0.5">Deze maand · per barber</div>
+      </div>
+      <div className="flex items-center gap-2 text-xs">
+        <span className="tag">Drukste dag: <span className="gold">Vrijdag</span></span>
+        <span className="tag">Piek: <span className="gold">16:00–19:00</span></span>
+      </div>
+    </div>
+    <div className="p-4">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-[11px] uppercase tracking-wider text-[color:var(--muted)] font-semibold">
+            <th className="py-2 px-2">Barber</th>
+            <th className="py-2 px-2">Specialisatie</th>
+            <th className="py-2 px-2 text-right">Afspraken</th>
+            <th className="py-2 px-2 text-right">Omzet</th>
+            <th className="py-2 px-2 text-right">Review</th>
+            <th className="py-2 px-2">Bezetting</th>
+          </tr>
+        </thead>
+        <tbody className="divide-line">
+          {BARBERS.map(b=>(
+            <tr key={b.name} className="hover:bg-panel-2">
+              <td className="py-3 px-2">
+                <div className="flex items-center gap-3">
+                  <div className="avatar">{initials(b.name)}</div>
+                  <div className="text-white">{b.name}</div>
+                </div>
+              </td>
+              <td className="py-3 px-2 text-[#c9c9cf]"><span className="tag">{b.spec}</span></td>
+              <td className="py-3 px-2 text-right num">{b.appts}</td>
+              <td className="py-3 px-2 text-right num gold">{eur(b.revenue)}</td>
+              <td className="py-3 px-2 text-right num">
+                <span className="inline-flex items-center gap-1"><span className="gold">{I.star}</span>{b.rating}</span>
+              </td>
+              <td className="py-3 px-2 w-[180px]">
+                <div className="flex items-center gap-3">
+                  <div className="progress flex-1"><span style={{width:`${b.util}%`}}></span></div>
+                  <span className="text-xs text-[color:var(--muted)] num w-10 text-right">{b.util}%</span>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+const TopPages = () => {
+  const max = Math.max(...PAGES.map(p=>p.visits));
+  return (
+    <div className="card">
+      <div className="card-h">
+        <div>
+          <div className="text-lg">Best presterende pagina's</div>
+          <div className="text-xs text-[color:var(--muted)] mt-0.5">Converterende URL's</div>
+        </div>
+      </div>
+      <div className="p-4 space-y-2">
+        {PAGES.map(p=>(
+          <div key={p.path} className="flex items-center gap-3 text-sm py-2">
+            <div className="w-8 h-8 rounded-lg bg-panel-2 border border-line gold flex items-center justify-center">{I.globe}</div>
+            <div className="flex-1 min-w-0">
+              <div className="font-mono text-[13px] truncate">{p.path}</div>
+              <div className="progress mt-1.5"><span style={{width:`${p.visits/max*100}%`}}></span></div>
+            </div>
+            <div className="text-right num w-24">
+              <div className="text-white">{p.visits.toLocaleString('nl-NL')}</div>
+              <div className="text-[11px] text-[color:var(--muted)] font-medium">{p.conv}% conv</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Delivered = () => (
+  <div className="card" style={{background:'radial-gradient(1200px 400px at 10% -20%, rgba(212,175,55,0.08), transparent), var(--panel)'}}>
+    <div className="card-h">
+      <div>
+        <div className="text-[11px] uppercase tracking-[0.18em] grad-gold-text font-bold">Maandrapport · April 2026</div>
+        <div className="text-2xl mt-1">Wat wij deze maand hebben geleverd</div>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="tag">Voor: Erivan Demir</span>
+        <button className="btn">{I.download}PDF rapport</button>
+      </div>
+    </div>
+    <div className="p-5 grid grid-cols-3 gap-4">
+      {DELIVERED.map(d=>(
+        <div key={d.label} className="rounded-xl p-4 border hover-lift" style={{borderColor: d.hi?'rgba(212,175,55,0.45)':'var(--border)', background: d.hi?'linear-gradient(135deg, rgba(212,175,55,0.10), rgba(212,175,55,0.02))':'var(--panel-2)'}}>
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg grad-gold text-black flex items-center justify-center">{d.icon}</div>
+            <div className="text-xs text-[color:var(--muted)] uppercase tracking-wider font-semibold">{d.label}</div>
+          </div>
+          <div className={`num text-2xl mt-3 ${d.hi?'grad-gold-text':''}`}>{d.value}</div>
+          <div className="text-[11px] text-[color:var(--muted)] mt-1 font-medium">{d.sub}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/* ---------- CRM ---------- */
+const CrmCard = ({l}) => (
+  <div className="card p-4 mb-3 hover-lift cursor-grab">
+    <div className="flex items-start gap-3">
+      <div className="avatar">{initials(l.name)}</div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-sm text-white truncate">{l.name}</div>
+          <span className="gold num text-sm">{eur(l.value)}</span>
+        </div>
+        <div className="text-[11px] text-[color:var(--muted)] mt-0.5">{l.city}</div>
+      </div>
+    </div>
+    <div className="mt-3 space-y-1.5 text-[12px]">
+      <div className="flex items-center gap-2 text-[#c9c9cf]"><span className="gold">{I.scissors}</span>{l.service}</div>
+      <div className="flex items-center gap-2 text-[#c9c9cf]"><span className="gold">{I.customers}</span>{l.barber}</div>
+      <div className="flex items-center gap-2 text-[#c9c9cf]"><span className="gold">{I.cal}</span>{l.date} · {l.time}</div>
+      <div className="flex items-center gap-2 text-[#c9c9cf]"><span className="gold">{I.phone}</span>{l.phone}</div>
+      <div className="flex items-center gap-2 text-[#c9c9cf] truncate"><span className="gold">{I.mail}</span><span className="truncate">{l.email}</span></div>
+    </div>
+    <div className="mt-3 pt-3 border-t border-line text-[11px] text-[color:var(--muted)] italic">"{l.notes}"</div>
+  </div>
+);
+
+const CrmBoard = () => (
+  <div className="card">
+    <div className="card-h">
+      <div>
+        <div className="text-lg">CRM pijplijn</div>
+        <div className="text-xs text-[color:var(--muted)] mt-0.5">Sleep kaarten tussen fases · {CRM_LEADS.length} actieve leads</div>
+      </div>
+      <div className="flex items-center gap-2">
+        <button className="btn">{I.filter}Filter</button>
+        <button className="btn-gold btn">{I.plus}Nieuwe lead</button>
+      </div>
+    </div>
+    <div className="p-4 overflow-x-auto scrollbar">
+      <div className="grid grid-cols-5 gap-4 min-w-[1100px]">
+        {CRM_COLUMNS.map(col=>{
+          const leads = CRM_LEADS.filter(l=>l.col===col.key);
+          const total = leads.reduce((a,b)=>a+b.value,0);
+          return (
+            <div key={col.key} className="bg-panel-2 rounded-xl p-3 border border-line">
+              <div className="flex items-center justify-between mb-3 px-1">
+                <div className="flex items-center gap-2">
+                  <span className="dot" style={{background:col.color}}></span>
+                  <span className="text-sm font-semibold">{col.title}</span>
+                  <span className="chip s-new">{leads.length}</span>
+                </div>
+                <span className="text-[11px] gold num">{eur(total)}</span>
+              </div>
+              <div>
+                {leads.map((l,i)=><CrmCard key={i} l={l}/>)}
+                <button className="w-full text-[12px] text-[color:var(--muted)] border border-dashed border-line rounded-xl py-2 hover:border-[color:var(--gold)]/40 hover:text-white font-medium">+ Lead toevoegen</button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+);
+
+/* ---------- Views ---------- */
+const DashboardView = () => (
+  <div className="space-y-6">
+    <KpiRow/>
+    <TrafficChart/>
+    <div className="grid grid-cols-2 gap-4">
+      <Funnel/>
+      <ServicesRevenue/>
+    </div>
+    <div className="grid grid-cols-3 gap-4">
+      <div className="col-span-2"><BookingsTable rows={BOOKINGS.slice(0,8)}/></div>
+      <ActivityFeed/>
+    </div>
+    <div className="grid grid-cols-3 gap-4">
+      <div className="col-span-2"><StaffPerformance/></div>
+      <TopPages/>
+    </div>
+    <WeeklyRevenue/>
+    <Delivered/>
+  </div>
+);
+
+const CrmView = () => (
+  <div className="space-y-6">
+    <div className="grid grid-cols-4 gap-4">
+      <Kpi label="Open leads" value="11" delta="+4" spark={Array.from({length:14},(_,i)=>({v:5+i*0.4}))} icon={I.crm}/>
+      <Kpi label="Gem. dealwaarde" value="€41,60" delta="+8%" spark={Array.from({length:14},(_,i)=>({v:30+i}))} icon={I.euro}/>
+      <Kpi label="Conversie lead→klant" value="72%" delta="+6pt" spark={Array.from({length:14},(_,i)=>({v:50+i*1.5}))} icon={I.target}/>
+      <Kpi label="Gem. reactietijd" value="14 min" delta="-32%" spark={Array.from({length:14},(_,i)=>({v:30-i*0.8}))} icon={I.zap}/>
+    </div>
+    <CrmBoard/>
+    <div className="grid grid-cols-3 gap-4">
+      <div className="col-span-2"><BookingsTable rows={BOOKINGS.slice(0,6)}/></div>
+      <ActivityFeed/>
+    </div>
+  </div>
+);
+
+const BookingsView = () => (
+  <div className="space-y-6">
+    <div className="grid grid-cols-4 gap-4">
+      <Kpi label="Deze week geboekt" value="9" delta="+3" spark={Array.from({length:14},(_,i)=>({v:3+i*0.3}))} icon={I.cal}/>
+      <Kpi label="Wacht op bevestiging" value="3" delta="-1" spark={Array.from({length:14},(_,i)=>({v:5-i*0.2}))} icon={I.bell}/>
+      <Kpi label="No-shows (30d)" value="1" delta="-1" spark={Array.from({length:14},(_,i)=>({v:2-i*0.08}))} icon={I.arrowDown}/>
+      <Kpi label="Gem. ticket" value="€33,75" delta="+2€" spark={Array.from({length:14},(_,i)=>({v:28+i*0.4}))} icon={I.euro}/>
+    </div>
+    <BookingsTable rows={BOOKINGS}/>
+    <div className="grid grid-cols-2 gap-4">
+      <ServicesRevenue/>
+      <StaffPerformance/>
+    </div>
+  </div>
+);
+
+/* ---------- App ---------- */
+const App = () => {
+  const [view,setView] = useState('dashboard');
+  const content = view==='crm' ? <CrmView/> : view==='bookings' ? <BookingsView/> : <DashboardView/>;
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar view={view} setView={setView}/>
+      <div className="flex-1 min-w-0">
+        <Topbar view={view}/>
+        <main className="px-8 py-6 space-y-6 max-w-[1600px]">
+          {content}
+          <div className="text-[11px] text-[color:var(--muted)] text-center py-6 font-medium">
+            Barbershop Erivan · Amsterdam · KvK 87291034 · BTW NL8672.93.120.B01 · <span className="gold">Klantdashboard</span>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
